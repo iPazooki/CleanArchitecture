@@ -1,23 +1,24 @@
 # syntax=docker/dockerfile:1.7
 
-FROM node:22-alpine AS deps
+FROM node:26-alpine AS deps
 WORKDIR /app
 ENV CI=true
-RUN corepack enable
 COPY package.json pnpm-lock.yaml* pnpm-workspace.yaml* ./
+# Node 25+ images no longer ship corepack, so install the pnpm version package.json pins.
+RUN npm install -g "$(node -p "require('./package.json').packageManager")"
 RUN --mount=type=cache,target=/root/.pnpm-store \
     pnpm install --frozen-lockfile
 
-FROM node:22-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 ENV CI=true
-RUN corepack enable
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+RUN npm install -g "$(node -p "require('./package.json').packageManager")"
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN pnpm run build
 
-FROM node:22-alpine AS runtime
+FROM node:26-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
