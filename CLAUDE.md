@@ -41,7 +41,7 @@ pnpm install
 pnpm dev        # dev server
 pnpm build      # production build
 pnpm lint       # ESLint with --max-warnings=0
-pnpm generate   # regenerate orval API client from http://localhost:5049/openapi/v1.json
+pnpm generate   # regenerate orval API client from the running API (port: Project:Ports:ApiHttp in the AppHost appsettings.json)
 ```
 Use `pnpm` only (the AppHost starts the admin with `.WithPnpm()`). `pnpm generate` needs the API running in Development — OpenAPI and Scalar are mapped only there.
 
@@ -87,6 +87,8 @@ Domain ← Application ← Infrastructure / Infrastructure.Persistence ← Prese
 | Production | Azure Container Apps, PostgreSQL Flexible Server, Key Vault, Application Insights |
 
 `AppHost.cs` branches on the environment into `Environments/DevelopmentEnvironmentExtensions.cs` and `Environments/ProductionEnvironmentExtensions.cs`. .NET services are added with `AddDotnetProject(name, path)`, using paths in `AppHostConstants.cs`. This is the Project v2 API, so the AppHost has no `<ProjectReference>`s and a new service needs only a path constant there. The Postgres database resource, and therefore its connection string, is named `postgresDatabaseResource` (`ResourceNames.PostgresDatabase`). In production the API has internal ingress only; the admin is the only public app.
+
+This repo is a template, so everything that must differ between projects on one machine lives in the `Project` section of the AppHost's `appsettings.json` (volume prefix, database name, host ports), bound and validated by `ProjectSettings.cs`. Don't hard-code a host port, database name or volume name anywhere else: the AppHost injects the resulting URLs into the API, the admin and the Keycloak realm import (`${ADMIN_URL}` / `${API_URL}` in `realm-export.json`), and `orval.config.ts` reads the API port from the same file. Don't put `applicationUrl` or dashboard endpoint variables back into the AppHost's `launchSettings.json`, because they override the configured ports. The `UserSecretsId` of the AppHost and API follows `$(MSBuildProjectName)`; Aspire saves auto-picked container ports under it, so two AppHosts must not share one.
 
 Tests are in-process only — `Tests/Domain.UnitTests`, `Tests/Application.UnitTests`, and `Tests/Architecture.UnitTests`. Nothing boots the Aspire host or a container to run a test, so `dotnet test` needs no Docker daemon.
 

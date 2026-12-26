@@ -110,14 +110,14 @@ aspire run
 
 ### 🛰️ Orchestrated Services
 
-Open the **Aspire Dashboard** link printed in your terminal to monitor every service:
+Open the **Aspire Dashboard** link printed in your terminal to monitor every service. These are the default addresses; see [Starting a New Project from This Template](#-starting-a-new-project-from-this-template) to change them.
 
 | Service | Local address |
 |---|---|
 | 🟣 Admin Portal (Next.js) | http://localhost:65499 |
 | 🔵 API | https://localhost:7281 · http://localhost:5049 |
 | 📜 Scalar API reference | https://localhost:7281/scalar |
-| 🔑 Keycloak (realm `clean-api`) | https://localhost:8180 — admin console login `admin` / `admin` |
+| 🔑 Keycloak (realm `clean-api`) | Linked from the Aspire dashboard (the port is picked on first run unless you set one) — admin console login `admin` / `admin` |
 | 🐘 PostgreSQL + PgAdmin | Linked from the Aspire dashboard |
 | 🗃️ DbMigrator | Runs once, before the API starts |
 
@@ -125,7 +125,7 @@ Open the **Aspire Dashboard** link printed in your terminal to monitor every ser
 
 The imported realm has no users. Before you sign in to the admin portal:
 
-1. Open the Keycloak admin console at https://localhost:8180 and switch to the **`clean-api`** realm.
+1. Open the Keycloak admin console from the `keycloak` link in the Aspire dashboard and switch to the **`clean-api`** realm.
 2. Create a user and set a (non-temporary) password.
 3. Under **Role mapping**, assign the realm roles the user needs:
 
@@ -140,11 +140,55 @@ The imported realm has no users. Before you sign in to the admin portal:
 
 ---
 
+## 🧬 Starting a New Project from This Template
+
+Projects built from this template can run side by side, as long as each copy has its own names and ports.
+
+**1. Rename the `CleanArchitecture.AppHost` and `CleanArchitecture.Api` projects.** Their user secrets ID follows the project name. Copies that keep the old name share secrets and the container ports Aspire saves, so they clash.
+
+**2. Change the `Project` section** in the AppHost's `appsettings.json`:
+
+```json
+"Project": {
+    "Name": "cleanarchitecture",
+    "DatabaseName": "cleanarchitecturedb",
+    "Ports": {
+        "Dashboard": 17149,
+        "DashboardOtlp": 21065,
+        "Admin": 65499,
+        "ApiHttps": 7281,
+        "ApiHttp": 5049,
+        "Keycloak": null,
+        "Postgres": null
+    }
+}
+```
+
+| Setting | What it controls |
+|---|---|
+| `Name` | Prefix of the PostgreSQL data volume (`<Name>-postgres-data`). Two projects with the same name would open the same database files |
+| `DatabaseName` | The application database, locally **and in production** |
+| `Ports:Dashboard` / `Ports:DashboardOtlp` | The Aspire dashboard and its telemetry endpoint |
+| `Ports:Admin` | The admin portal |
+| `Ports:ApiHttps` / `Ports:ApiHttp` | The API |
+| `Ports:Keycloak` / `Ports:Postgres` | `null` lets Aspire pick a free port on the first run and reuse it. Set a number to fix it |
+
+The AppHost passes these values on to the API, the admin portal, the Keycloak redirect URLs and `pnpm generate`. It refuses to start if a value is missing or two ports are the same.
+
+> [!NOTE]
+> * **Changing `Admin` or `ApiHttps` after the first run:** Keycloak only reads the redirect URLs when it first imports the realm. Update them on the `mrpanel` and `scalar` clients in the admin console, or remove the Keycloak data volume, which also deletes the local users.
+> * **Changing `Name` or `DatabaseName` after the first run** starts with an empty database. The old data stays in the old volume or database.
+> * **After renaming projects or folders,** update the paths in the solution file, `aspire.config.json`, `AppHostConstants.cs` and `admin/orval.config.ts`.
+> * `CleanArchitecture.Api.http` has its own copy of the API address.
+> * Browsers share `localhost` cookies between ports, so signing in to one project's admin portal can sign you out of another's. Use a separate browser profile to stay signed in to both.
+
+---
+
 ## 🔐 Authentication Config
 
 ### 🧪 Local Development (Keycloak)
 
-The Development AppHost **always** runs Keycloak and imports the `clean-api` realm. It has two clients: `mrpanel` (the admin portal) and `scalar` (the API reference). The API's `appsettings.Development.json` already points at it, so the API needs no extra setup.
+The Development AppHost **always** runs Keycloak and imports the `clean-api` realm. It has two clients: `mrpanel` (the admin portal) and `scalar` (the API reference). The AppHost gives Keycloak a free port on the first run, reuses it afterwards, and passes the resulting URLs to the API and the admin portal, so neither needs extra setup.
 
 The AppHost generates the `mrpanel` client secret once, saves it in the AppHost's user secrets, and injects it into Keycloak and the admin portal as `KEYCLOAK_CLIENT_SECRET`.
 
@@ -153,18 +197,16 @@ The AppHost generates the `mrpanel` client secret once, saves it in the AppHost'
 Create `CleanArchitecture.Presentation/admin/.env.local`:
 
 ```env
-API_BASE_URL=http://localhost:5049/
-NEXTAUTH_URL=http://localhost:65499
 # Generate a secret: node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
 NEXTAUTH_SECRET=your-random-32-byte-base64-secret
 
 AUTH_PROVIDER=Keycloak # "Keycloak" or "Entra" (case-insensitive)
 
 KEYCLOAK_CLIENT_ID=mrpanel
-KEYCLOAK_ISSUER=https://localhost:8180/realms/clean-api
 KEYCLOAK_SCOPES=openid profile email permissions
-# KEYCLOAK_CLIENT_SECRET is injected by the AppHost; a value already in the
-# environment takes precedence over .env.local.
+# The AppHost injects API_BASE_URL, NEXTAUTH_URL, KEYCLOAK_ISSUER and
+# KEYCLOAK_CLIENT_SECRET, and they take precedence over this file. Add them here
+# only to run the admin without the AppHost.
 
 # Only when AUTH_PROVIDER=Entra:
 # ENTRA_CLIENT_ID=<Your-Entra-Client-ID>
@@ -178,7 +220,7 @@ The admin validates these variables at startup. Whichever provider you select, i
 
 ### ☁️ Production (Entra ID or Keycloak)
 
-The Production AppHost reads two settings, from `CleanArchitecture.Aspire/CleanArchitecture.AppHost/appsettings.json` or environment variables:
+The Production AppHost reads `Project:DatabaseName` (see above) and two more settings, from `CleanArchitecture.Aspire/CleanArchitecture.AppHost/appsettings.json` or environment variables:
 
 | Setting | Default | Effect |
 |---|---|---|
@@ -216,7 +258,7 @@ pnpm generate
 ```
 
 > [!IMPORTANT]
-> The TypeScript API client and hooks in `src/lib/api/` are **generated by Orval** from `http://localhost:5049/openapi/v1.json`. **Do not edit these files by hand.** Run `pnpm generate` after changing endpoints or DTOs. The API must be running in Development, the only environment where OpenAPI and Scalar are mapped.
+> The TypeScript API client and hooks in `src/lib/api/` are **generated by Orval** from the running API's `/openapi/v1.json`, on the `Project:Ports:ApiHttp` port. **Do not edit these files by hand.** Run `pnpm generate` after changing endpoints or DTOs. The API must be running in Development, the only environment where OpenAPI and Scalar are mapped.
 
 ---
 

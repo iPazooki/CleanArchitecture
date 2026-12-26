@@ -763,10 +763,10 @@
       "clientAuthenticatorType": "client-secret",
       "secret": "${KEYCLOAK_CLIENT_SECRET}",
       "redirectUris": [
-        "http://localhost:65499/*"
+        "${ADMIN_URL}/*"
       ],
       "webOrigins": [
-        "http://localhost:65499/"
+        "${ADMIN_URL}/"
       ],
       "notBefore": 0,
       "bearerOnly": false,
@@ -782,7 +782,7 @@
         "logout.confirmation.enabled": "false",
         "client.secret.creation.time": "1777109271",
         "standard.token.exchange.enabled": "false",
-        "post.logout.redirect.uris": "http://localhost:65499/*",
+        "post.logout.redirect.uris": "${ADMIN_URL}/*",
         "frontchannel.logout.session.required": "true",
         "oauth2.device.authorization.grant.enabled": "false",
         "backchannel.logout.revoke.offline.tokens": "false",
@@ -861,7 +861,7 @@
       "clientId": "scalar",
       "name": "Scalar",
       "description": "Scalar utilises this client for implicit authentication.",
-      "rootUrl": "https://localhost:7281/",
+      "rootUrl": "${API_URL}/",
       "adminUrl": "",
       "baseUrl": "",
       "surrogateAuthRequired": false,
@@ -869,10 +869,10 @@
       "alwaysDisplayInConsole": false,
       "clientAuthenticatorType": "client-secret",
       "redirectUris": [
-        "https://localhost:7281/scalar/"
+        "${API_URL}/scalar/"
       ],
       "webOrigins": [
-        "https://localhost:7281"
+        "${API_URL}"
       ],
       "notBefore": 0,
       "bearerOnly": false,

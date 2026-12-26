@@ -13,7 +13,7 @@ internal static class ProductionEnvironmentExtensions
     private const string ContainerAppEnvironmentName = "cae";
     private const int HttpScaleConcurrentRequests = 50;
 
-    internal static void ConfigureProductionEnvironment(this IDistributedApplicationBuilder builder)
+    internal static void ConfigureProductionEnvironment(this IDistributedApplicationBuilder builder, ProjectSettings project)
     {
         bool useKeycloak = builder.Configuration.GetValue("UseKeycloak", false);
         bool useBrevo = builder.Configuration.GetValue("UseBrevo", false);
@@ -56,7 +56,7 @@ internal static class ProductionEnvironmentExtensions
                 };
             });
 
-        IResourceBuilder<AzurePostgresFlexibleServerDatabaseResource> appDb = postgres.AddDatabase(ResourceNames.PostgresDatabase, "cleanarchitecturedb");
+        IResourceBuilder<AzurePostgresFlexibleServerDatabaseResource> appDb = postgres.AddDatabase(ResourceNames.PostgresDatabase, project.DatabaseName);
 
 #pragma warning disable ASPIREAZURE002 // PublishAsAzureContainerAppJob is evaluation-only in 13.2.4
         builder.AddDotnetProject(ResourceNames.DbMigrator, AppHostConstants.DbMigratorProjectPath)
@@ -180,8 +180,8 @@ internal static class ProductionEnvironmentExtensions
         EndpointReference keycloakPublicEndpoint = keycloak.GetEndpoint("http");
 
         keycloak
-            .WithEnvironment("KC_DB_URL_HOST", postgres.GetEndpoint("tcp").Property(EndpointProperty.Host))
-            .WithEnvironment("KC_DB_URL_PORT", postgres.GetEndpoint("tcp").Property(EndpointProperty.Port))
+            .WithEnvironment("KC_DB_URL_HOST", postgres.Resource.HostName)
+            .WithEnvironment("KC_DB_URL_PORT", postgres.Resource.Port)
             .WithEnvironment("KC_DB_USERNAME", keycloakDbUsername)
             .WithEnvironment("KC_DB_PASSWORD", keycloakDbPassword)
             .WithEnvironment("KC_HOSTNAME", keycloakPublicEndpoint.Property(EndpointProperty.Host))
