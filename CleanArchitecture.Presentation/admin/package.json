@@ -11,11 +11,7 @@
     "generate": "orval"
   },
   "dependencies": {
-    "@fullcalendar/core": "^6.1.22",
-    "@fullcalendar/daygrid": "^6.1.22",
-    "@fullcalendar/interaction": "^6.1.22",
-    "@fullcalendar/react": "^6.1.22",
-    "@fullcalendar/timegrid": "^6.1.22",
+    "@fullcalendar/react": "^7.2.0",
     "@hookform/resolvers": "^7.0.29",
     "@react-jvectormap/core": "^1.0.4",
     "@react-jvectormap/world": "^1.1.2",
@@ -33,6 +29,7 @@
     "react-hook-form": "^7.94.0",
     "server-only": "^0.0.1",
     "tailwind-merge": "^3.7.3",
+    "temporal-polyfill": "^1.0.9",
     "vazirmatn": "^33.0.3",
     "zod": "^4.6.7"
   },

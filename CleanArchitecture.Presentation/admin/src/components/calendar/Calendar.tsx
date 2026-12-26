@@ -1,17 +1,19 @@
 "use client";
 import React, { useRef, useState } from "react";
-import FullCalendar from "@fullcalendar/react";
-import dayGridPlugin from "@fullcalendar/daygrid";
-import timeGridPlugin from "@fullcalendar/timegrid";
-import interactionPlugin from "@fullcalendar/interaction";
-import {
-  EventInput,
-  DateSelectArg,
-  EventClickArg,
-  EventContentArg,
-} from "@fullcalendar/core";
+import FullCalendar, {
+  type CalendarRef,
+  type DateSelectInfo,
+  type EventClickInfo,
+  type EventDisplayInfo,
+  type EventInput,
+} from "@fullcalendar/react";
+import dayGridPlugin from "@fullcalendar/react/daygrid";
+import timeGridPlugin from "@fullcalendar/react/timegrid";
+import interactionPlugin from "@fullcalendar/react/interaction";
+import "@fullcalendar/react/skeleton.css";
 import { useModal } from "@/hooks/useModal";
 import { Modal } from "@/components/ui/modal";
+import { calendarTheme, navigationButtons } from "./calendar-theme";
 
 interface CalendarEvent extends EventInput {
   extendedProps: {
@@ -58,7 +60,7 @@ const Calendar: React.FC = () => {
   const [eventEndDate, setEventEndDate] = useState("");
   const [eventLevel, setEventLevel] = useState("");
   const [events, setEvents] = useState<CalendarEvent[]>(createInitialEvents);
-  const calendarRef = useRef<FullCalendar>(null);
+  const calendarRef = useRef<CalendarRef>(null);
   const nextEventId = useRef(4);
   const { isOpen, openModal, closeModal } = useModal();
 
@@ -70,14 +72,14 @@ const Calendar: React.FC = () => {
   };
 
 
-  const handleDateSelect = (selectInfo: DateSelectArg) => {
+  const handleDateSelect = (selectInfo: DateSelectInfo) => {
     resetModalFields();
     setEventStartDate(selectInfo.startStr);
     setEventEndDate(selectInfo.endStr || selectInfo.startStr);
     openModal();
   };
 
-  const handleEventClick = (clickInfo: EventClickArg) => {
+  const handleEventClick = (clickInfo: EventClickInfo) => {
     const event = clickInfo.event;
     setSelectedEvent(event as unknown as CalendarEvent);
     setEventTitle(event.title);
@@ -131,20 +133,22 @@ const Calendar: React.FC = () => {
     <div className="rounded-2xl border  border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
       <div className="custom-calendar">
         <FullCalendar
+          {...calendarTheme}
           ref={calendarRef}
           plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
           initialView="dayGridMonth"
           headerToolbar={{
-            left: "prev,next addEventButton",
+            start: "prev,next addEventButton",
             center: "title",
-            right: "dayGridMonth,timeGridWeek,timeGridDay",
+            end: "dayGridMonth,timeGridWeek,timeGridDay",
           }}
           events={events}
           selectable={true}
           select={handleDateSelect}
           eventClick={handleEventClick}
           eventContent={renderEventContent}
-          customButtons={{
+          buttons={{
+            ...navigationButtons,
             addEventButton: {
               text: "Add Event +",
               click: openModal,
@@ -274,18 +278,22 @@ const Calendar: React.FC = () => {
   );
 };
 
-const renderEventContent = (eventInfo: EventContentArg) => {
-  const colorClass = `fc-bg-${eventInfo.event.extendedProps.calendar.toLowerCase()}`;
+const eventColorClasses: Record<string, { box: string; dot: string }> = {
+  danger: { box: "bg-error-50", dot: "bg-error-500" },
+  success: { box: "bg-success-50", dot: "bg-success-500" },
+  primary: { box: "bg-brand-50", dot: "bg-brand-500" },
+  warning: { box: "bg-orange-50", dot: "bg-orange-500" },
+};
+
+const renderEventContent = (eventInfo: EventDisplayInfo) => {
+  const color = eventColorClasses[eventInfo.event.extendedProps.calendar.toLowerCase()];
   return (
-    <div
-      className={`event-fc-color flex fc-event-main ${colorClass} p-1 rounded-sm`}
-    >
-      <div className="fc-daygrid-event-dot"></div>
-      <div className="fc-event-time">{eventInfo.timeText}</div>
-      <div className="fc-event-title">{eventInfo.event.title}</div>
+    <div className={`flex items-center overflow-hidden rounded-lg py-2.5 ps-4 pe-3 text-sm text-gray-700 ${color?.box ?? ""}`}>
+      <div className={`me-4 h-5 w-1 shrink-0 rounded-sm ${color?.dot ?? ""}`}></div>
+      {eventInfo.timeText ? <div className="me-1 shrink-0 font-bold">{eventInfo.timeText}</div> : null}
+      <div className="overflow-hidden whitespace-nowrap">{eventInfo.event.title}</div>
     </div>
   );
 };
 
 export default Calendar;
-
